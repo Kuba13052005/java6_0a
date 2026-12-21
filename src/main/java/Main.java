@@ -43,6 +43,7 @@ class Main {
       System.out.println("4. Usuń studenta");
       System.out.println("5. Zaktualizuj dane studenta (zmiana wieku)");
       System.out.println("6. Wyświetl posortowaną listę studentów");
+      System.out.println("7. Filtruj studentów");
       System.out.println("0. Wyjście");
       System.out.print("Wybierz opcję: ");
 
@@ -109,13 +110,17 @@ class Main {
             displaySortedStudents(scanner, s);
             break;
 
+          case "7":
+            filterStudentsByAge(scanner, s);
+            break;
+
           case "0":
             running = false;
             System.out.println("Zamykanie programu...");
             break;
 
           default:
-            System.out.println("Nieprawidłowa opcja. Wybierz 1, 2, 3, 4, 5, 6 lub 0.");
+            System.out.println("Nieprawidłowa opcja. Wybierz 1, 2, 3, 4, 5, 6, 7 lub 0.");
         }
       } catch (IOException e) {
         System.out.println("Błąd operacji na pliku: " + e.getMessage());
@@ -167,6 +172,42 @@ class Main {
     System.out.println("\n--- Posortowana lista studentów ---");
     for (Student current : students) {
       System.out.println(current.ToString());
+    }
+  }
+
+  private static void filterStudentsByAge(Scanner scanner, Service s) throws IOException {
+    int minAge;
+    int maxAge;
+
+    while (true) {
+      minAge = readInt(scanner, "Podaj minimalny wiek: ");
+      maxAge = readInt(scanner, "Podaj maksymalny wiek: ");
+      if (minAge > maxAge) {
+        System.out.println("Błąd: minimalny wiek nie może być większy niż maksymalny. Spróbuj ponownie.");
+      } else {
+        break;
+      }
+    }
+
+    Collection<Student> filtered = s.filterStudentsByAgeRange(minAge, maxAge);
+    if (filtered.isEmpty()) {
+      System.out.println("Nie znaleziono studentów w przedziale wiekowym od " + minAge + " do " + maxAge + " lat.");
+    } else {
+      System.out.println("\n--- Studenci w wieku od " + minAge + " do " + maxAge + " lat ---");
+      for (Student current : filtered) {
+        System.out.println(current.ToString());
+      }
+    }
+  }
+
+  private static int readInt(Scanner scanner, String prompt) {
+    while (true) {
+      try {
+        System.out.print(prompt);
+        return Integer.parseInt(scanner.nextLine().trim());
+      } catch (NumberFormatException e) {
+        System.out.println("Błąd: podana wartość musi być liczbą całkowitą. Spróbuj ponownie.");
+      }
     }
   }
 

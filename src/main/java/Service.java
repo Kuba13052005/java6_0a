@@ -96,4 +96,17 @@ public class Service {
     }
     return updated;
   }
+
+  public Collection<Student> filterStudentsByAgeRange(int minAge, int maxAge) throws IOException {
+    Collection<Student> students = this.getStudents();
+    ArrayList<Student> filtered = new ArrayList<Student>();
+
+    for (Student current : students) {
+      if (current.GetAge() >= minAge && current.GetAge() <= maxAge) {
+        filtered.add(current);
+      }
+    }
+
+    return filtered;
+  }
 }
