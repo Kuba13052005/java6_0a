@@ -1,8 +1,33 @@
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Collection;
 import java.util.Scanner;
 
+class InvalidDataException extends Exception {
+  public InvalidDataException(String message) {
+    super(message);
+  }
+}
+
+class InvalidAgeException extends Exception {
+  public InvalidAgeException(String message) {
+    super(message);
+  }
+}
+
+class DuplicateAlbumNumberException extends Exception {
+  public DuplicateAlbumNumberException(String message) {
+    super(message);
+  }
+}
+
 class Main {
+  private static final DateTimeFormatter DATE_FORMATTER =
+      DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
+
   public static void main(String[] args) {
     Service s = new Service();
     Scanner scanner = new Scanner(System.in);
@@ -23,26 +48,14 @@ class Main {
       try {
         switch (choice) {
           case "1":
-            System.out.print("Podaj numer albumu: ");
-            String albumNumber = scanner.nextLine().trim().replace(" ", "-");
-            if (albumNumber.isEmpty()) {
-              System.out.println("Numer albumu nie może być pusty.");
-              break;
-            }
-            System.out.print("Podaj imię studenta: ");
-            String name = scanner.nextLine().trim().replace(" ", "-");
-            System.out.print("Podaj nazwisko studenta: ");
-            String surname = scanner.nextLine().trim().replace(" ", "-");
-            System.out.print("Podaj wiek studenta: ");
-            int age = Integer.parseInt(scanner.nextLine().trim());
-            System.out.print("Podaj datę urodzenia (np. 2004-05-12): ");
-            String birthDate = scanner.nextLine().trim().replace(" ", "-");
+            String albumNumber = readUniqueAlbumNumber(scanner, s);
+            String name = readNonEmptyText(scanner, "Podaj imię studenta: ", "Imię nie może być puste.");
+            String surname = readNonEmptyText(scanner, "Podaj nazwisko studenta: ", "Nazwisko nie może być puste.");
+            int age = readValidAge(scanner, "Podaj wiek studenta (16-100): ");
+            String birthDate = readValidBirthDate(scanner);
 
-            if (s.addStudent(new Student(albumNumber, name, surname, age, birthDate))) {
-              System.out.println("Dodano studenta do bazy.");
-            } else {
-              System.out.println("Błąd: student o takim numerze albumu już istnieje.");
-            }
+            s.addStudent(new Student(albumNumber, name, surname, age, birthDate));
+            System.out.println("Dodano studenta do bazy.");
             break;
 
           case "2":
@@ -70,7 +83,7 @@ class Main {
           case "4":
             System.out.print("Podaj numer albumu studenta do usunięcia: ");
             String delAlbum = scanner.nextLine().trim();
-            if (s.removeStudentByAlbumNumber(delAlbum)) {
+            if (s.removeStudentByAlbumNumber(delAlbuSm)) {
               System.out.println("Usunięto studenta z bazy.");
             } else {
               System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
@@ -80,13 +93,13 @@ class Main {
           case "5":
             System.out.print("Podaj numer albumu studenta: ");
             String updAlbum = scanner.nextLine().trim();
-            System.out.print("Podaj nowy wiek: ");
-            int newAge = Integer.parseInt(scanner.nextLine().trim());
-            if (s.updateStudentAgeByAlbumNumber(updAlbum, newAge)) {
-              System.out.println("Zaktualizowano wiek studenta.");
-            } else {
+            if (s.findStudentByAlbumNumber(updAlbum) == null) {
               System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
+              break;
             }
+            int newAge = readValidAge(scanner, "Podaj nowy wiek (16-100): ");
+            s.updateStudentAgeByAlbumNumber(updAlbum, newAge);
+            System.out.println("Zaktualizowano wiek studenta.");
             break;
 
           case "0":
@@ -99,11 +112,72 @@ class Main {
         }
       } catch (IOException e) {
         System.out.println("Błąd operacji na pliku: " + e.getMessage());
-      } catch (NumberFormatException e) {
-        System.out.println("Wiek musi być liczbą całkowitą.");
       }
     }
 
     scanner.close();
+  }
+
+  private static String readUniqueAlbumNumber(Scanner scanner, Service s) throws IOException {
+    while (true) {
+      try {
+        System.out.print("Podaj numer albumu: ");
+        String albumNumber = scanner.nextLine().trim().replace(" ", "-");
+        if (albumNumber.isEmpty()) {
+          throw new InvalidDataException("Numer albumu nie może być pusty.");
+        }
+        if (s.findStudentByAlbumNumber(albumNumber) != null) {
+          throw new DuplicateAlbumNumberException("Student o podanym numerze albumu już istnieje.");
+        }
+        return albumNumber;
+      } catch (InvalidDataException | DuplicateAlbumNumberException e) {
+        System.out.println("Błąd: " + e.getMessage() + " Spróbuj ponownie.");
+      }
+    }
+  }
+
+  private static String readNonEmptyText(Scanner scanner, String prompt, String errorMessage) {
+    while (true) {
+      try {
+        System.out.print(prompt);
+        String text = scanner.nextLine().trim();
+        if (text.isEmpty()) {
+          throw new InvalidDataException(errorMessage);
+        }
+        return text.replace(" ", "-");
+      } catch (InvalidDataException e) {
+        System.out.println("Błąd: " + e.getMessage() + " Spróbuj ponownie.");
+      }
+    }
+  }
+
+  private static int readValidAge(Scanner scanner, String prompt) {
+    while (true) {
+      try {
+        System.out.print(prompt);
+        int age = Integer.parseInt(scanner.nextLine().trim());
+        if (age < 16 || age > 100) {
+          throw new InvalidAgeException("Wiek musi być liczbą całkowitą z przedziału od 16 do 100.");
+        }
+        return age;
+      } catch (NumberFormatException e) {
+        System.out.println("Błąd: wiek musi być liczbą całkowitą. Spróbuj ponownie.");
+      } catch (InvalidAgeException e) {
+        System.out.println("Błąd: " + e.getMessage() + " Spróbuj ponownie.");
+      }
+    }
+  }
+
+  private static String readValidBirthDate(Scanner scanner) {
+    while (true) {
+      try {
+        System.out.print("Podaj datę urodzenia (YYYY-MM-DD, np. 2004-05-12): ");
+        String dateText = scanner.nextLine().trim();
+        LocalDate.parse(dateText, DATE_FORMATTER);
+        return dateText;
+      } catch (DateTimeParseException e) {
+        System.out.println("Błąd: niepoprawna data urodzenia. Użyj formatu YYYY-MM-DD (np. 2004-05-12). Spróbuj ponownie.");
+      }
+    }
   }
 }
