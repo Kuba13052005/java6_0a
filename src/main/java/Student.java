@@ -1,27 +1,39 @@
 public class Student {
+  private String albumNumber;
+  private String name;
+  private String surname;
+  private int age;
+  private String birthDate;
 
-    private String Name;
-    private int Age;
-    private String Date;
+  public Student(String albumNumber, String name, String surname, int age, String birthDate) {
+    this.albumNumber = albumNumber;
+    this.name = name;
+    this.surname = surname;
+    this.age = age;
+    this.birthDate = birthDate;
+  }
 
-    public Student(String name, int age, String date) {
-        Name = name;
-        Age = age;
-        Date = date;
+  public String GetAlbumNumber() { return albumNumber; }
+  public String GetName() { return name; }
+  public String GetSurname() { return surname; }
+  public int GetAge() { return age; }
+  public String GetBirthDate() { return birthDate; }
+
+  public void SetAge(int age) { this.age = age; }
+
+  public String ToString() {
+    return albumNumber + " " + name + " " + surname + " " + Integer.toString(age) + " " + birthDate;
+  }
+
+  public static Student Parse(String str) {
+    String[] data = str.trim().split(" ");
+    if (data.length != 5) {
+      return new Student("ParseError", "ParseError", "ParseError", -1, "ParseError");
     }
-
-    public String GetName() {return Name;}
-    public int GetAge() {return Age;}
-    public String GetDate() {return Date;}
-
-    public String ToString() {
-        return Name + " " + Integer.toString(Age) + " " + Date;
+    try {
+      return new Student(data[0], data[1], data[2], Integer.parseInt(data[3]), data[4]);
+    } catch (NumberFormatException e) {
+      return new Student("ParseError", "ParseError", "ParseError", -1, "ParseError");
     }
-
-    public static Student Parse(String str) {
-        String[] data = str.split(" ");
-        if(data.length != 3)
-            return new Student("Parse Error", -1, "");
-        return new Student(data[0], Integer.parseInt(data[1]), data[2]);
-    }
+  }
 }

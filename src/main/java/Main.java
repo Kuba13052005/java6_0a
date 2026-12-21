@@ -1,89 +1,109 @@
-/*
-Program sprawdza poprawność wpisywanego imienia. W przypadku wystąpienia spacji w imieniu, funkcja wyrzuca zdefiniowany wyjątek WrongStudentName, który jest wyłapywany w pętli głównej Commit6_0.
-Poniższe zadania będą się sprowadzały do modyfikacji bazowego kodu. Proces modyfikacji ogólnie może wyglądać następująco:
-• Ustalenie jaki błąd chcę się sprawdzić i wyłapać.
-• Decyzja, czy użyje się własnej klasy wyjątku, czy wykorzysta już istniejące (np. Exception, IOException).
-• Napisanie kodu sprawdzającego daną funkcjonalność. W przypadku warunku błędu wyrzucany będzie wyjątek: throw new WrongStudentName().
-• W definicji funkcji, która zawiera kod wyrzucania wyjątku dopisuje się daną nazwę wyjątku, np. public static String ReadName() throws WrongStudentName.
-• We wszystkich funkcjach, które wywołują powyższą funkcję także należy dopisać, że one wyrzucają ten wyjątek – inaczej program się nie skompiluje.
-• W pętli głównej, w main’ie, w zdefiniowanym już try-catch dopisuje się Nazwę wyjątku i go obsługuje, np. wypisuje w konsoli co się stało.
-*/
-
-//Commit6_1. Na podstawie analogii do wyjątku WrongStudentName utwórz i obsłuż wyjątki WrongAge oraz WrongDateOfBirth. 
-//Niepoprawny wiek – gdy jest mniejszy od 0 lub większy niż 100. Niepoprawna data urodzenia – gdy nie jest zapisana w formacie DD-MM-YYYY, np. 28-02-2023.
-
 import java.io.IOException;
+import java.util.Collection;
 import java.util.Scanner;
 
-class WrongStudentName extends Exception { }
-
 class Main {
-    public static Scanner scan = new Scanner(System.in);
+  public static void main(String[] args) {
+    Service s = new Service();
+    Scanner scanner = new Scanner(System.in);
+    boolean running = true;
 
-    public static void main(String[] args) {
-        while(true) {
-            try {
-                int ex = menu();
-                switch(ex) {
-                    case 1: exercise1(); break;
-                    case 2: exercise2(); break;
-                    case 3: exercise3(); break;
-                    default: return;
-                }
-            } catch(IOException e) {
+    while (running) {
+      System.out.println("\n--- MENU ---");
+      System.out.println("1. Dodaj nowego studenta");
+      System.out.println("2. Wypisz wszystkich studentów");
+      System.out.println("3. Wyszukaj studenta po numerze albumu");
+      System.out.println("4. Usuń studenta");
+      System.out.println("5. Zaktualizuj dane studenta (zmiana wieku)");
+      System.out.println("0. Wyjście");
+      System.out.print("Wybierz opcję: ");
 
-            } catch(WrongStudentName e) {
-                System.out.println("Błędne imię studenta!");
+      String choice = scanner.nextLine().trim();
+
+      try {
+        switch (choice) {
+          case "1":
+            System.out.print("Podaj numer albumu: ");
+            String albumNumber = scanner.nextLine().trim().replace(" ", "-");
+            if (albumNumber.isEmpty()) {
+              System.out.println("Numer albumu nie może być pusty.");
+              break;
             }
+            System.out.print("Podaj imię studenta: ");
+            String name = scanner.nextLine().trim().replace(" ", "-");
+            System.out.print("Podaj nazwisko studenta: ");
+            String surname = scanner.nextLine().trim().replace(" ", "-");
+            System.out.print("Podaj wiek studenta: ");
+            int age = Integer.parseInt(scanner.nextLine().trim());
+            System.out.print("Podaj datę urodzenia (np. 2004-05-12): ");
+            String birthDate = scanner.nextLine().trim().replace(" ", "-");
+
+            if (s.addStudent(new Student(albumNumber, name, surname, age, birthDate))) {
+              System.out.println("Dodano studenta do bazy.");
+            } else {
+              System.out.println("Błąd: student o takim numerze albumu już istnieje.");
+            }
+            break;
+
+          case "2":
+            Collection<Student> students = s.getStudents();
+            if (students.isEmpty()) {
+              System.out.println("Baza studentów jest pusta.");
+            } else {
+              for (Student current : students) {
+                System.out.println(current.ToString());
+              }
+            }
+            break;
+
+          case "3":
+            System.out.print("Podaj numer albumu do wyszukania: ");
+            String searchAlbum = scanner.nextLine().trim();
+            Student found = s.findStudentByAlbumNumber(searchAlbum);
+            if (found != null) {
+              System.out.println("Znaleziono: " + found.ToString());
+            } else {
+              System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
+            }
+            break;
+
+          case "4":
+            System.out.print("Podaj numer albumu studenta do usunięcia: ");
+            String delAlbum = scanner.nextLine().trim();
+            if (s.removeStudentByAlbumNumber(delAlbum)) {
+              System.out.println("Usunięto studenta z bazy.");
+            } else {
+              System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
+            }
+            break;
+
+          case "5":
+            System.out.print("Podaj numer albumu studenta: ");
+            String updAlbum = scanner.nextLine().trim();
+            System.out.print("Podaj nowy wiek: ");
+            int newAge = Integer.parseInt(scanner.nextLine().trim());
+            if (s.updateStudentAgeByAlbumNumber(updAlbum, newAge)) {
+              System.out.println("Zaktualizowano wiek studenta.");
+            } else {
+              System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
+            }
+            break;
+
+          case "0":
+            running = false;
+            System.out.println("Zamykanie programu...");
+            break;
+
+          default:
+            System.out.println("Nieprawidłowa opcja. Wybierz 1, 2, 3, 4, 5 lub 0.");
         }
+      } catch (IOException e) {
+        System.out.println("Błąd operacji na pliku: " + e.getMessage());
+      } catch (NumberFormatException e) {
+        System.out.println("Wiek musi być liczbą całkowitą.");
+      }
     }
 
-    public static int menu() {
-        System.out.println("Wciśnij:");
-        System.out.println("1 - aby dodać studenta");
-        System.out.println("2 - aby wypisać wszystkich studentów");
-        System.out.println("3 - aby wyszukać studenta po imieniu");
-        System.out.println("0 - aby wyjść z programu");
-        return scan.nextInt();
-    }
-
-    public static String ReadName() throws WrongStudentName {
-        scan.nextLine();
-        System.out.println("Podaj imię: ");
-        String name = scan.nextLine();
-        if(name.contains(" "))
-            throw new WrongStudentName();
-
-        return name;
-    }
-
-    public static void exercise1() throws IOException, WrongStudentName {
-        var name = ReadName();
-        System.out.println("Podaj wiek: ");
-        var age = scan.nextInt();
-        scan.nextLine();
-        System.out.println("Podaj datę urodzenia DD-MM-YYYY");
-        var date = scan.nextLine();
-        (new Service()).addStudent(new Student(name, age, date));
-    }
-
-    public static void exercise2() throws IOException {
-        var students = (new Service()).getStudents();
-        for(Student current : students) {
-            System.out.println(current.ToString());
-        }
-    }
-
-    public static void exercise3() throws IOException {
-        scan.nextLine();
-        System.out.println("Podaj imię: ");
-        var name = scan.nextLine();
-        var wanted = (new Service()).findStudentByName(name);
-        if(wanted == null)
-            System.out.println("Nie znaleziono...");
-        else {
-            System.out.println("Znaleziono: ");
-            System.out.println(wanted.ToString());
-        }
-    }
+    scanner.close();
+  }
 }
